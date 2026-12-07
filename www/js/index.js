@@ -1,29 +1,68 @@
-/**
-    Licensed to the Apache Software Foundation (ASF) under one
-    or more contributor license agreements.  See the NOTICE file
-    distributed with this work for additional information
-    regarding copyright ownership.  The ASF licenses this file
-    to you under the Apache License, Version 2.0 (the
-    "License"); you may not use this file except in compliance
-    with the License.  You may obtain a copy of the License at
+var db = null;
 
-        http://www.apache.org/licenses/LICENSE-2.0
-
-    Unless required by applicable law or agreed to in writing,
-    software distributed under the License is distributed on an
-    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-    KIND, either express or implied.  See the License for the
-    specific language governing permissions and limitations
-    under the License.
-*/
-
-// Wait for the deviceready event before using any of Cordova's device APIs.
-// See https://cordova.apache.org/docs/en/latest/cordova/events/events.html#deviceready
 document.addEventListener('deviceready', onDeviceReady, false);
 
 function onDeviceReady() {
-    // Cordova is now initialized. Have fun!
+    db = window.sqlitePlugin.openDatabase({
+        name: 'plataforma_comanda.db',
+        location: 'default'
+    })
 
-    console.log('Running cordova-' + cordova.platformId + '@' + cordova.version);
-    document.getElementById('deviceready').classList.add('ready');
+    iniciarTabelas()
+}
+
+
+const SCHEMA = [
+    `
+        CREATE TABLE IF NOT EXISTS comanda (
+            numero INTEGER PRIMARY KEY,
+            valor_total REAL NOT NULL,
+            pessoas INTEGER NOT NULL,
+            aberta_em TEXT NOT NULL,
+            atualizado_em TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'livre' CHECK (status IN ('livre', 'ocupada')),
+            status_sincronizacao TEXT NOT NULL DEFAULT 'sincronizado' CHECK (status_sincronizacao IN ('sincronizado', 'pendente'))
+        );
+`,
+    `
+        CREATE TABLE IF NOT EXISTS itens_comanda (
+            id TEXT PRIMARY KEY,
+            comanda_num INT NOT NULL REFERENCES comanda(numero),
+            nome TEXT NOT NULL,
+            preco_unit REAL NOT NULL,
+            qntd INTEGER NOT NULL DEFAULT 1,
+            atualizado_em TEXT NOT NULL,
+            status_sincronizacao TEXT NOT NULL DEFAULT 'sincronizado' CHECK (status_sincronizacao IN ('sincronizado', 'pendente'))
+        );
+`
+];
+
+function iniciarTabelas() {
+    db.executeSql('PRAGMA foreign_keys = ON', [], criarTabelas, erroBanco);
+}
+
+function criarTabelas() {
+    db.transaction(function (tx) {
+        SCHEMA.forEach(function (sql) {
+            tx.executeSql(sql)
+        });
+    }, erroBanco, function () {
+        console.log("Tabelas prontas!");
+    })
+}
+
+function buscarComandas(aoReceber) {
+    db.executeSql('SELECT * FROM comanda ORDER BY numero', [], function (resultado) {
+        var comandas = [];
+
+        for (var i = 0; i < resultado.rows.length; i++) {
+            comandas.push(resultado.rows.item(i));
+        }
+
+        aoReceber(comandas);
+    }, erroBanco);
+}
+
+function erroBanco(erro) {
+    console.error(`Erro encontrando no banco: ${erro}`);
 }
