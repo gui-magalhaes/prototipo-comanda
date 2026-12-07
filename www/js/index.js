@@ -44,17 +44,23 @@ function iniciarTabelas() {
 function criarTabelas() {
     db.transaction(function (tx) {
         SCHEMA.forEach(function (sql) {
-            tx.execute(sql)
+            tx.executeSql(sql)
         });
     }, erroBanco, function () {
         console.log("Tabelas prontas!");
     })
 }
 
-function buscarComandas() {  // Função incompleta, necessita do frontend html para prosseguir
-    db.transaction(function (tx) {
-        var query = 'SELECT * FROM comanda';
-    })
+function buscarComandas(aoReceber) {
+    db.executeSql('SELECT * FROM comanda ORDER BY numero', [], function (resultado) {
+        var comandas = [];
+
+        for (var i = 0; i < resultado.rows.length; i++) {
+            comandas.push(resultado.rows.item(i));
+        }
+
+        aoReceber(comandas);
+    }, erroBanco);
 }
 
 function erroBanco(erro) {
