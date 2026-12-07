@@ -13,11 +13,27 @@
   "author": "Apache Cordova Team",
   "license": "Apache-2.0",
   "devDependencies": {
-    "cordova-android": "^15.1.0"
+    "cordova-android": "^15.1.0",
+    "cordova-plugin-device": "^3.0.0",
+    "cordova-plugin-local-notification": "^1.2.3",
+    "cordova-plugin-network-information": "^3.1.0",
+    "cordova-plugin-printer": "^0.8.0",
+    "cordova-sqlite-storage": "^7.0.0"
   },
   "cordova": {
     "platforms": [
       "android"
-    ]
+    ],
+    "plugins": {
+      "cordova-sqlite-storage": {},
+      "cordova-plugin-network-information": {},
+      "cordova-plugin-printer": {
+        "ANDROID_SUPPORT_V4_VERSION": "28.+"
+      },
+      "cordova-plugin-local-notification": {
+        "ANDROID_SUPPORT_V4_VERSION": "28.+",
+        "ANDROIDX_CORE_VERSION": "1.12.0"
+      }
+    }
   }
 }
