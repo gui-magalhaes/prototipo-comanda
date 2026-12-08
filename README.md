@@ -8,6 +8,7 @@ Caso não esteja vendo isso no GitHub, você pode acessar a página do repositó
 ## Documentação
 
 - [Design system: tema, componentes e padrões de interface](docs/DESIGN_SYSTEM.md)
+- [Banco de dados: tabelas, funções e configuração do Firestore](docs/BANCO.md)
 
 ## Desenvolvido por Cuiudos
 - 202511316007 - Arthur Simõis Gomes
