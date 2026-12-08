@@ -1,4 +1,4 @@
-# Design system — Aplicativo de Comandas
+# Design system — Comandaê
 
 ## Objetivo e referência
 
@@ -6,7 +6,7 @@ Este documento define a identidade visual e os padrões de interface do aplicati
 
 A direção visual se inspira no azul escuro das imagens de referência do aplicativo **Garçom | Anota AI**, com uma paleta própria. As cores abaixo são propostas para este projeto e não representam os códigos oficiais do aplicativo de referência.
 
-O nome definitivo do aplicativo ainda será escolhido pelo grupo. **GarçOn** foi usado apenas como nome provisório na prévia visual.
+O nome definitivo do aplicativo é **Comandaê**. Usar essa grafia nos títulos, na identificação do app e na documentação. **GarçOn** foi usado apenas como nome provisório na prévia visual.
 
 ## Princípios
 
@@ -252,7 +252,7 @@ As notificações aparecem no aparelho que executa o app. A interface de mesas c
 
 ## Decisões em aberto
 
-- Nome definitivo e logotipo do aplicativo.
+- Logotipo do aplicativo Comandaê.
 - Campos exatos para registrar a nota fiscal já emitida.
 - Serviço de persistência remota escolhido pelo grupo.
 
