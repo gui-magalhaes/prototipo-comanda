@@ -4,6 +4,10 @@ Este é um protótipo simples de um aplicativo de comanda, desenvovlido em Apach
 
 Caso não esteja vendo isso no GitHub, você pode acessar a página do repositório e ver todos os commits e versões [clicando aqui.](https://github.com/gui-magalhaes/prototipo-comanda)
 
+## Documentação
+
+- [Design system: tema, componentes e padrões de interface](docs/DESIGN_SYSTEM.md)
+
 ## Desenvolvido por Cuiudos
 - 202511316007 - Arthur Simõis Gomes
 - 202511316029 - João Arthur Gervásio Lima
