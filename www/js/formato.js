@@ -20,9 +20,24 @@ var formato = (function () {
         return quantidade + (quantidade === 1 ? ' cliente' : ' clientes');
     }
 
+    // [{ categoria, produtos }]. Os produtos chegam do banco com os de uma mesma
+    // categoria em sequência.
+    function porCategoria(produtos) {
+        return produtos.reduce(function (grupos, produto) {
+            var ultimo = grupos[grupos.length - 1];
+            if (ultimo && ultimo.categoria === produto.categoria) {
+                ultimo.produtos.push(produto);
+            } else {
+                grupos.push({ categoria: produto.categoria, produtos: [produto] });
+            }
+            return grupos;
+        }, []);
+    }
+
     return {
         dataHora: dataHora,
         moeda: moeda,
-        clientes: clientes
+        clientes: clientes,
+        porCategoria: porCategoria
     };
 })();

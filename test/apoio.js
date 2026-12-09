@@ -69,4 +69,4 @@ async function novoBanco() {
     return banco;
 }
 
-module.exports = { carregar, novoBanco };
+module.exports = { carregar, novoBanco, pluginSqliteFalso };
