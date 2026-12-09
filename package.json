@@ -5,7 +5,7 @@
   "description": "Aplicativo de comandas Comandaê, desenvolvido com Apache Cordova.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test \"test/*.test.js\""
   },
   "keywords": [
     "ecosystem:cordova"
@@ -27,6 +27,7 @@
     "plugins": {
       "cordova-sqlite-storage": {},
       "cordova-plugin-network-information": {},
+      "cordova-plugin-device": {},
       "cordova-plugin-printer": {
         "ANDROID_SUPPORT_V4_VERSION": "28.+"
       },

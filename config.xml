@@ -8,6 +8,8 @@
         Apache Cordova Team
     </author>
     <content src="index.html" />
+    <preference name="BackgroundColor" value="#ff06283D" />
+    <preference name="StatusBarBackgroundColor" value="#06283D" />
     <allow-intent href="http://*/*" />
     <allow-intent href="https://*/*" />
 </widget>
