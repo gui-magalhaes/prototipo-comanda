@@ -1,6 +1,9 @@
 // Tela Sessão: abrir e encerrar o turno e ver o histórico deste aparelho.
-// Os indicadores do resumo são da issue #9.
 (function () {
+    function botaoResumo(sessaoId) {
+        return '<button type="button" class="botao secundario" data-resumo="' + sessaoId + '">Ver resumo e comandas</button>';
+    }
+
     // Estado atual + ação disponível. `comandas` são as mesas ainda sem pagamento.
     function cartaoAtual(sessao, comandas) {
         if (!sessao) {
@@ -19,6 +22,7 @@
         return '<div class="cartao">' +
             '<h2>Sessão aberta</h2>' +
             '<p>Início: ' + formato.dataHora(sessao.aberta_em) + '</p>' +
+            botaoResumo(sessao.id) +
             motivo +
             '<button type="button" class="botao" data-acao="pedir-encerramento"' +
             (comandas.length ? ' disabled aria-describedby="motivo-encerramento"' : '') +
@@ -38,6 +42,7 @@
                 '<p>Início: ' + formato.dataHora(s.aberta_em) + '</p>' +
                 '<p>Término: ' + formato.dataHora(s.encerrada_em) + '</p>' +
                 '<p class="auxiliar">' + (s.enviada_em ? 'Dados enviados' : 'Envio pendente') + '</p>' +
+                botaoResumo(s.id) +
                 '</li>';
         }).join('');
 
@@ -84,6 +89,12 @@
             botao('pedir-encerramento').hidden = mostrar;
         }
 
+        secao.querySelectorAll('[data-resumo]').forEach(function (item) {
+            item.addEventListener('click', function () {
+                app.abrir('resumo-sessao', { sessaoId: item.dataset.resumo });
+            });
+        });
+
         aoTocar('abrir', function () {
             executar(secao, botao('abrir'), 'Abrindo…', banco.abrirSessao, 'Sessão aberta');
         });
@@ -91,7 +102,14 @@
         aoTocar('cancelar', function () { confirmar(false); });
         aoTocar('encerrar', function () {
             botao('cancelar').disabled = true;
-            executar(secao, botao('encerrar'), 'Encerrando…', banco.encerrarSessao, 'Sessão encerrada. Envio pendente.');
+            executar(secao, botao('encerrar'), 'Encerrando…', function () {
+                return banco.encerrarSessao().then(function (sessaoId) {
+                    // Mostra o resumo, a não ser que o garçom já tenha saído da tela.
+                    if (secao.isConnected) {
+                        app.abrir('resumo-sessao', { sessaoId: sessaoId });
+                    }
+                });
+            }, 'Sessão encerrada. Envio pendente.');
         });
     }
 
