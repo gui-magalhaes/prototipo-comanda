@@ -243,3 +243,69 @@ test('os itens e o total continuam salvos ao reabrir o app', async () => {
     assert.deepEqual(await banco.buscarComanda(comandaId), antes);
     assert.equal((await banco.listarMesas())[0].total_centavos, 4400);
 });
+
+test('pedir a conta registra o horário sem encerrar a comanda nem liberar a mesa', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+
+    await banco.pedirConta(comandaId);
+
+    const comanda = await banco.buscarComanda(comandaId);
+    assert.equal(comanda.status, 'aguardando_pagamento');
+    assert.ok(comanda.conta_pedida_em);
+    assert.equal(comanda.paga_em, null);
+    assert.equal((await banco.listarMesas())[0].status, 'aguardando_pagamento');
+});
+
+test('retomar o atendimento mantém os itens e o horário de abertura', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+    await banco.adicionarItem(comandaId, 1);
+    const antes = await banco.buscarComanda(comandaId);
+
+    await banco.pedirConta(comandaId);
+    await banco.retomarAtendimento(comandaId);
+
+    assert.deepEqual(await banco.buscarComanda(comandaId), antes);
+    assert.equal((await banco.listarMesas())[0].status, 'ocupada');
+    await banco.pedirConta(comandaId);
+});
+
+test('o pagamento guarda o total, o horário e a forma; a nota é opcional', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+    await banco.adicionarItem(comandaId, 5, 2);
+    await banco.pedirConta(comandaId);
+    await banco.registrarPagamento(comandaId, 'credito', { numero: '', data: '' });
+    const outraId = await banco.abrirComanda(1, 1);
+    await banco.pedirConta(outraId);
+    await banco.registrarPagamento(outraId, 'debito', { numero: '123', data: '2026-12-08' });
+
+    const semNota = await banco.buscarComanda(comandaId);
+    assert.deepEqual(
+        [semNota.status, semNota.total_centavos, semNota.forma_pagamento, semNota.nota_numero, semNota.nota_data],
+        ['paga', 4400, 'credito', null, null]
+    );
+    assert.ok(semNota.paga_em);
+    const comNota = await banco.buscarComanda(outraId);
+    assert.deepEqual([comNota.nota_numero, comNota.nota_data], ['123', '2026-12-08']);
+});
+
+test('dois toques em confirmar registram um só pagamento', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+    await banco.pedirConta(comandaId);
+
+    const resultados = await Promise.allSettled([
+        banco.registrarPagamento(comandaId, 'pix'),
+        banco.registrarPagamento(comandaId, 'dinheiro')
+    ]);
+
+    assert.deepEqual(resultados.map((r) => r.status), ['fulfilled', 'rejected']);
+    assert.equal((await banco.buscarComanda(comandaId)).forma_pagamento, 'pix');
+});
+
+test('sem forma de pagamento válida a mesa continua aguardando', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+    await banco.pedirConta(comandaId);
+
+    await assert.rejects(banco.registrarPagamento(comandaId, 'cheque'), /forma de pagamento/);
+
+    assert.equal((await banco.listarMesas())[0].status, 'aguardando_pagamento');
+});

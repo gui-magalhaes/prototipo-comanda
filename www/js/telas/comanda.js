@@ -1,4 +1,4 @@
-// Detalhe da comanda e lançamento de itens. Conta e pagamento são da issue #8.
+// Detalhe da comanda, lançamento de itens e pedido da conta.
 (function () {
     // Os botões só existem enquanto a mesa está ocupada.
     function linhaItem(item, editavel) {
@@ -74,6 +74,43 @@
         });
     }
 
+    // Com a mesa ocupada se lança e pede a conta; depois, se recebe ou se retoma.
+    function acoesDaComanda(aguardando) {
+        var botoes = aguardando
+            ? '<button type="button" class="botao" data-acao="pagar">Registrar pagamento</button>' +
+                '<button type="button" class="botao secundario" data-acao="retomar">Retomar atendimento</button>'
+            : '<button type="button" class="botao" data-acao="adicionar">Adicionar itens</button>' +
+                '<button type="button" class="botao secundario" data-acao="pedir-conta">Pedir a conta</button>';
+
+        return '<div class="acoes">' + botoes + '</div>';
+    }
+
+    function ligarAcoes(secao, parametros) {
+        function aoTocar(acao, funcao) {
+            var botao = secao.querySelector('[data-acao="' + acao + '"]');
+            if (botao) {
+                botao.addEventListener('click', funcao);
+            }
+        }
+
+        function redesenhar() {
+            return desenharComanda(secao, parametros);
+        }
+
+        aoTocar('adicionar', function () {
+            app.abrir('adicionar-itens', parametros);
+        });
+        aoTocar('pedir-conta', function () {
+            gravar(secao, banco.pedirConta(parametros.comandaId), redesenhar, 'Conta pedida');
+        });
+        aoTocar('retomar', function () {
+            gravar(secao, banco.retomarAtendimento(parametros.comandaId), redesenhar, 'Atendimento retomado');
+        });
+        aoTocar('pagar', function () {
+            app.abrir('pagamento', parametros);
+        });
+    }
+
     function desenharComanda(secao, parametros) {
         return banco.buscarComanda(parametros.comandaId).then(function (comanda) {
             if (!comanda || comanda.status === 'paga') {
@@ -88,22 +125,21 @@
                 '<div class="cartao">' +
                 (aguardando
                     ? '<p class="situacao aguardando_pagamento">Aguardando pagamento</p>' +
-                        '<p>A mesa só fica disponível depois do pagamento.</p>'
+                        '<p>A mesa só fica disponível depois do pagamento.</p>' +
+                        '<p class="auxiliar">Conta pedida em ' + formato.dataHora(comanda.conta_pedida_em) + '</p>'
                     : '<p class="situacao ocupada">Ocupada</p>') +
                 '<p>' + formato.clientes(comanda.pessoas) + '</p>' +
                 '<p class="auxiliar">Aberta em ' + formato.dataHora(comanda.aberta_em) + '</p>' +
                 linhaTotal(comanda.total_centavos) +
                 '</div>' +
-                (aguardando ? '' : '<button type="button" class="botao" data-acao="adicionar">Adicionar itens</button>') +
+                acoesDaComanda(aguardando) +
                 '<div class="cartao">' +
                 '<h2>Itens</h2>' +
                 (itens ? '<ul class="itens">' + itens + '</ul>' : '<p class="aviso">Nenhum item lançado.</p>') +
                 '</div>';
 
+            ligarAcoes(secao, parametros);
             if (!aguardando) {
-                secao.querySelector('[data-acao="adicionar"]').addEventListener('click', function () {
-                    app.abrir('adicionar-itens', parametros);
-                });
                 ligarItens(secao, parametros);
             }
         });
