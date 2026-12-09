@@ -146,14 +146,25 @@ Siga o [design system](docs/DESIGN_SYSTEM.md). Em resumo:
 - Nomes de funções, variáveis, tabelas e textos da interface em **português**.
 - `platforms/` e `node_modules/` não são editados à mão.
 
-## 9. Fluxo de trabalho
+## 9. Testes
+
+A aplicação precisa ter uma **suíte de testes automatizados**, que cresce junto com as funcionalidades.
+
+- Os testes ficam em `test/`, em arquivos `*.test.js`, e rodam com `npm test`.
+- Usam só o que vem no Node 24 (`node:test`, `node:assert` e `node:sqlite`), sem dependências extras.
+- O GitHub Actions ([.github/workflows/testes.yml](.github/workflows/testes.yml)) roda a suíte em **todo PR**. PR com teste falhando não deve ser mesclado.
+- Toda regra de negócio nova ou corrigida (banco, cálculos, envio remoto) vem com teste no mesmo PR.
+- Os testes não acessam o Firestore real nem dependem de `config-firebase.js`.
+- Os testes **não substituem a validação no aparelho**: telas e plugins continuam sendo verificados no Android.
+
+## 10. Fluxo de trabalho
 
 - Uma branch por issue (por exemplo, `feature/BancoSQL`) e PR para `main` referenciando a issue.
 - Commits no padrão Conventional Commits em português, como já é feito no histórico: `feat(db): ...`, `fix(mesas): ...`, `docs: ...`.
 - Ordem sugerida, conforme as dependências das issues: #2 e #3 → #5 → #6 → #7 → #8 → #9 → #12, #13, #10 → #11 → #14.
 - Ao terminar uma funcionalidade, valide no aparelho ou emulador Android (`cordova run android`) e diga no PR o que foi e o que não foi verificado.
 
-## 10. Definição de pronto do MVP
+## 11. Definição de pronto do MVP
 
 O MVP está pronto quando, num aparelho Android com o APK instalado, é possível:
 
