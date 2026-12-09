@@ -200,6 +200,7 @@ button:disabled {
 
 .campo input,
 .campo select {
+    width: 100%;
     min-height: var(--touch-target-min);
     padding: var(--space-3);
     border: 1px solid var(--color-text-muted);
@@ -209,10 +210,43 @@ button:disabled {
     font: 400 1rem/1.5 var(--font-family);
 }
 
-.confirmacao {
+.confirmacao,
+.acoes {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+}
+
+fieldset {
+    margin: 0;
+    border: 0;
+}
+
+/* A legenda flutua para ficar dentro do cartão, e não sobre a borda. */
+legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.opcao {
+    display: flex;
+    clear: both;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--touch-target-min);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-text-muted);
+    border-radius: var(--radius-control);
+}
+
+.opcao input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--color-primary);
 }
 
 .lista {
