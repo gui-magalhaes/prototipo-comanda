@@ -85,3 +85,42 @@ test('resumo sem comandas pagas deixa as médias nulas', async () => {
     assert.equal(resumo.media_por_cliente_centavos, null);
     assert.equal(resumo.tempo_medio_atendimento_ms, null);
 });
+
+test('a comanda aguardando pagamento também impede encerrar a sessão', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+    await banco.pedirConta(comandaId);
+
+    await assert.rejects(banco.encerrarSessao(), /mesas: 1/);
+});
+
+test('não se abre comanda sem sessão aberta', async () => {
+    const banco = await novoBanco();
+
+    await assert.rejects(banco.abrirComanda(1, 2), /Abra uma sessão/);
+});
+
+test('reabrir o app mantém a mesma sessão aberta', async () => {
+    const banco = await novoBanco();
+    const sessao = await banco.abrirSessao();
+
+    await banco.abrir();
+
+    const restaurada = await banco.sessaoAberta();
+    assert.equal(restaurada.id, sessao.id);
+    assert.equal(restaurada.aberta_em, sessao.aberta_em);
+});
+
+test('encerrar registra o término uma vez, guarda o histórico e deixa o envio pendente', async () => {
+    const banco = await novoBanco();
+    await banco.abrirSessao();
+    const sessaoId = await banco.encerrarSessao();
+    const [encerrada] = await banco.listarSessoes();
+
+    await assert.rejects(banco.encerrarSessao(), /Não há sessão aberta/);
+
+    assert.equal(await banco.sessaoAberta(), null);
+    assert.deepEqual(await banco.listarSessoes(), [encerrada]);
+    assert.equal(encerrada.id, sessaoId);
+    assert.ok(encerrada.encerrada_em);
+    assert.deepEqual((await banco.listarPendentes()).map((s) => s.id), [sessaoId]);
+});

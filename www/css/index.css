@@ -209,6 +209,26 @@ button:disabled {
     font: 400 1rem/1.5 var(--font-family);
 }
 
+.confirmacao {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.auxiliar {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
+
 .erro-campo {
     color: var(--color-danger);
     font-size: 0.875rem;
