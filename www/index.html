@@ -1,53 +1,58 @@
 <!DOCTYPE html>
-<!--
-    Licensed to the Apache Software Foundation (ASF) under one
-    or more contributor license agreements.  See the NOTICE file
-    distributed with this work for additional information
-    regarding copyright ownership.  The ASF licenses this file
-    to you under the Apache License, Version 2.0 (the
-    "License"); you may not use this file except in compliance
-    with the License.  You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-    Unless required by applicable law or agreed to in writing,
-    software distributed under the License is distributed on an
-    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-     KIND, either express or implied.  See the License for the
-    specific language governing permissions and limitations
-    under the License.
--->
-<html>
+<html lang="pt-BR">
     <head>
         <meta charset="utf-8">
-        <!--
-        Customize this policy to fit your own app's needs. For more guidance, please refer to the docs:
-            https://cordova.apache.org/docs/en/latest/
-        Some notes:
-            * https://ssl.gstatic.com is required only on Android and is needed for TalkBack to function properly
-            * Disables use of inline scripts in order to mitigate risk of XSS vulnerabilities. To change this:
-                * Enable inline JS: add 'unsafe-inline' to default-src
-        -->
+        <!-- Scripts e estilos só do próprio app; rede liberada apenas para o Firestore. -->
         <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: https://ssl.gstatic.com 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src *; img-src 'self' data: content:; connect-src 'self' https://firestore.googleapis.com;">
         <meta name="format-detection" content="telephone=no">
         <meta name="msapplication-tap-highlight" content="no">
         <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover">
-        <meta name="color-scheme" content="light dark">
+        <meta name="color-scheme" content="dark">
         <link rel="stylesheet" href="css/index.css">
         <title>Comandaê</title>
     </head>
     <body>
-        <div class="app">
-            <h1>Comandaê</h1>
-            <div id="deviceready" class="blink">
-                <p class="event listening">Connecting to Device</p>
-                <p class="event received">Device is Ready</p>
-            </div>
-        </div>
+        <header class="cabecalho">
+            <button type="button" id="voltar" class="botao-icone" aria-label="Voltar" hidden>
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </button>
+            <h1 id="titulo">Comandaê</h1>
+        </header>
+
+        <main id="conteudo">
+            <p id="carregando" class="aviso" role="status">Carregando…</p>
+        </main>
+
+        <p id="mensagem" class="mensagem" role="status" hidden></p>
+
+        <!-- Ícones Lucide (licença ISC), embutidos para funcionar sem internet. -->
+        <nav id="navegacao" class="navegacao" aria-label="Menu principal">
+            <button type="button" data-tela="mesas" disabled>
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                <span>Mesas</span>
+            </button>
+            <button type="button" data-tela="cardapio" disabled>
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                <span>Cardápio</span>
+            </button>
+            <button type="button" data-tela="sessao" disabled>
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+                <span>Sessão</span>
+            </button>
+            <button type="button" data-tela="aparelho" disabled>
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                <span>Aparelho</span>
+            </button>
+        </nav>
+
         <script src="cordova.js"></script>
         <script src="js/db.js"></script>
         <script src="js/config-firebase.js"></script>
         <script src="js/remoto.js"></script>
-        <script src="js/index.js"></script>
+        <script src="js/app.js"></script>
+        <script src="js/telas/mesas.js"></script>
+        <script src="js/telas/cardapio.js"></script>
+        <script src="js/telas/sessao.js"></script>
+        <script src="js/telas/aparelho.js"></script>
     </body>
 </html>

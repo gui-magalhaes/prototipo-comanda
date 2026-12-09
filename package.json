@@ -27,6 +27,7 @@
     "plugins": {
       "cordova-sqlite-storage": {},
       "cordova-plugin-network-information": {},
+      "cordova-plugin-device": {},
       "cordova-plugin-printer": {
         "ANDROID_SUPPORT_V4_VERSION": "28.+"
       },

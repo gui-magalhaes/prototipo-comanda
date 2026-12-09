@@ -1,118 +1,239 @@
-/**
-    Licensed to the Apache Software Foundation (ASF) under one
-    or more contributor license agreements.  See the NOTICE file
-    distributed with this work for additional information
-    regarding copyright ownership.  The ASF licenses this file
-    to you under the Apache License, Version 2.0 (the
-    "License"); you may not use this file except in compliance
-    with the License.  You may obtain a copy of the License at
+/* Tokens do design system (docs/DESIGN_SYSTEM.md) */
+:root {
+    color-scheme: dark;
 
-        http://www.apache.org/licenses/LICENSE-2.0
+    --color-background: #06283D;
+    --color-surface: #0B3C56;
+    --color-surface-raised: #124B66;
+    --color-navigation: #052235;
+    --color-border: #24546C;
+    --color-primary: #38BDF8;
+    --color-on-primary: #06283D;
+    --color-text: #F1F5F9;
+    --color-text-muted: #B8CCDA;
+    --color-table-available: #4ADE80;
+    --color-table-occupied: #FACC15;
+    --color-table-awaiting-payment: #F87171;
+    --color-danger: #F87171;
+    --color-on-status: #06283D;
 
-    Unless required by applicable law or agreed to in writing,
-    software distributed under the License is distributed on an
-    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-    KIND, either express or implied.  See the License for the
-    specific language governing permissions and limitations
-    under the License.
-*/
-
-* {
-    -webkit-tap-highlight-color: rgba(0,0,0,0); /* make transparent link selection, adjust last value opacity 0 to 1.0 */
-    box-sizing: border-box;
+    --font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --radius-control: 12px;
+    --touch-target-min: 48px;
 }
 
-html {
-    overscroll-behavior: none;
+/* ---------- Base ---------- */
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
 }
 
 body {
-    -webkit-touch-callout: none;                /* prevent callout to copy image, etc when tap to hold */
-    -webkit-text-size-adjust: none;             /* prevent webkit from resizing text to fit */
-    -webkit-user-select: none;                  /* prevent copy paste, to allow, change 'none' to 'text' */
-    background-color:#E4E4E4;
-    background-image:linear-gradient(to bottom, #A7A7A7 0%, #E4E4E4 51%);
-    font-family: system-ui, -apple-system, -apple-system-font, 'Segoe UI', 'Roboto', sans-serif;
-    font-size:12px;
-    height:100vh;
-    margin:0px;
-    padding:0px;
-    /* Padding to avoid the "unsafe" areas behind notches in the screen */
-    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-    text-size-adjust: none;
-    text-transform:uppercase;
-    user-select: none;
-    width:100%;
-}
-
-/* Portrait layout (default) */
-.app {
-    background:url(../img/logo.png) no-repeat center top; /* 170px x 200px */
-    position:absolute;             /* position in the center of the screen */
-    left:50%;
-    top:50%;
-    height:50px;                   /* text area height */
-    width:225px;                   /* text area width */
-    text-align:center;
-    padding:180px 0px 0px 0px;     /* image height is 200px (bottom 20px are overlapped with text) */
-    margin:-115px 0px 0px -112px;  /* offset vertical: half of image height and text area height */
-                                   /* offset horizontal: half of text area width */
-}
-
-/* Landscape layout (with min-width) */
-@media screen and (min-aspect-ratio: 1/1) and (min-width:400px) {
-    .app {
-        background-position:left center;
-        padding:75px 0px 75px 170px;  /* padding-top + padding-bottom + text area = image height */
-        margin:-90px 0px 0px -198px;  /* offset vertical: half of image height */
-                                      /* offset horizontal: half of image width and text area width */
-    }
+    display: flex;
+    flex-direction: column;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-family);
+    font-size: 1rem;
+    line-height: 1.5;
 }
 
 h1 {
-    font-size:24px;
-    font-weight:normal;
-    margin:0px;
-    overflow:visible;
-    padding:0px;
-    text-align:center;
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
 }
 
-.event {
-    border-radius:4px;
-    color:#FFFFFF;
-    font-size:12px;
-    margin:0px 30px;
-    padding:2px 0px;
+h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
 }
 
-.event.listening {
-    background-color:#333333;
-    display:block;
+p {
+    margin: 0;
 }
 
-.event.received {
-    background-color:#4B946A;
-    display:none;
+:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
 }
 
-#deviceready.ready .event.listening { display: none; }
-#deviceready.ready .event.received { display: block; }
+/* ---------- Estrutura: cabeçalho, conteúdo e navegação ---------- */
 
-@keyframes fade {
-    from { opacity: 1.0; }
-    50% { opacity: 0.4; }
-    to { opacity: 1.0; }
+.cabecalho {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 64px;
+    padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-4) var(--space-2);
 }
 
-.blink {
-    -webkit-animation:fade 3000ms infinite;
-    animation:fade 3000ms infinite;
+main {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-2) var(--space-4) var(--space-6);
 }
 
+.tela {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
 
-@media screen and (prefers-color-scheme: dark) {
-    body {
-        background-image:linear-gradient(to bottom, #585858 0%, #1B1B1B 51%);
+.navegacao {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--color-navigation);
+    border-top: 1px solid var(--color-border);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.navegacao button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: 64px;
+    padding: var(--space-2) var(--space-1);
+    border: 0;
+    border-top: 3px solid transparent;
+    background: none;
+    color: var(--color-text-muted);
+    font: 500 0.75rem/1.4 var(--font-family);
+}
+
+/* O destino ativo muda de cor e também ganha uma barra no topo. */
+.navegacao button[aria-current="page"] {
+    border-top-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.icone {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- Componentes ---------- */
+
+.botao,
+.botao-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    border-radius: var(--radius-control);
+    font: 600 1rem/1.4 var(--font-family);
+}
+
+.botao {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.botao.secundario {
+    border-color: var(--color-text-muted);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.botao.destrutivo {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-on-status);
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+.botao-icone {
+    margin-left: calc(-1 * var(--space-3));
+    border: 0;
+    background: none;
+    color: var(--color-text);
+}
+
+.cartao {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.campo input,
+.campo select {
+    min-height: var(--touch-target-min);
+    padding: var(--space-3);
+    border: 1px solid var(--color-text-muted);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: 400 1rem/1.5 var(--font-family);
+}
+
+.erro-campo {
+    color: var(--color-danger);
+    font-size: 0.875rem;
+}
+
+.aviso {
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+.mensagem {
+    margin: 0 var(--space-4) var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-raised);
+}
+
+.mensagem.erro {
+    border-color: var(--color-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
     }
 }
