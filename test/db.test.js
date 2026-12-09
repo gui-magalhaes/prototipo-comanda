@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { novoBanco } = require('./apoio');
+const { carregar, novoBanco, pluginSqliteFalso } = require('./apoio');
 
 async function comComandaAberta() {
     const banco = await novoBanco();
@@ -168,4 +168,78 @@ test('dois pedidos seguidos de abertura criam uma só comanda', async () => {
     assert.deepEqual(resultados.map((r) => r.status), ['fulfilled', 'rejected']);
     const sessaoId = (await banco.sessaoAberta()).id;
     assert.equal((await banco.detalharSessao(sessaoId)).comandas.length, 1);
+});
+
+test('o item guarda o nome e o preço do momento do lançamento', async () => {
+    const plugin = pluginSqliteFalso();
+    const banco = carregar('db.js', 'banco', { window: { sqlitePlugin: plugin } });
+    await banco.abrir();
+    await banco.abrirSessao();
+    const comandaId = await banco.abrirComanda(1, 2);
+    await banco.adicionarItem(comandaId, 1);
+
+    plugin.openDatabase().executeSql(
+        "UPDATE produto SET nome = 'Água com gás', preco_centavos = 500 WHERE id = 1",
+        [], () => {}, assert.fail
+    );
+    await banco.adicionarItem(comandaId, 1); // novo preço, linha separada
+
+    const comanda = await banco.buscarComanda(comandaId);
+    assert.deepEqual(
+        comanda.itens.map((i) => [i.nome, i.preco_centavos, i.subtotal_centavos]),
+        [['Água mineral', 400, 400], ['Água com gás', 500, 500]]
+    );
+    assert.equal(comanda.total_centavos, 900);
+});
+
+test('lançar o mesmo produto soma na mesma linha', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+
+    await banco.adicionarItem(comandaId, 1);
+    await banco.adicionarItem(comandaId, 1);
+
+    const { itens } = await banco.buscarComanda(comandaId);
+    assert.deepEqual(itens.map((i) => [i.quantidade, i.subtotal_centavos]), [[2, 800]]);
+});
+
+test('quantidade que não é inteira positiva não muda o consumo', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+    await banco.adicionarItem(comandaId, 1, 2);
+    const antes = await banco.buscarComanda(comandaId);
+
+    for (const quantidade of [0, -1, 1.5, NaN]) {
+        await assert.rejects(banco.adicionarItem(comandaId, 1, quantidade), /Quantidade inválida/);
+        await assert.rejects(banco.alterarQuantidade(antes.itens[0].id, quantidade), /Quantidade inválida/);
+    }
+
+    assert.deepEqual(await banco.buscarComanda(comandaId), antes);
+});
+
+test('mesa fechada e comanda paga não deixam alterar nem remover itens', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+    await banco.adicionarItem(comandaId, 1);
+    const [item] = (await banco.buscarComanda(comandaId)).itens;
+
+    async function conferirBloqueio() {
+        await assert.rejects(banco.adicionarItem(comandaId, 1), /mesa ocupada/);
+        await assert.rejects(banco.alterarQuantidade(item.id, 3), /mesa ocupada/);
+        await assert.rejects(banco.removerItem(item.id), /mesa ocupada/);
+        assert.equal((await banco.buscarComanda(comandaId)).total_centavos, 400);
+    }
+
+    await banco.pedirConta(comandaId);
+    await conferirBloqueio();
+    await banco.registrarPagamento(comandaId, 'dinheiro');
+    await conferirBloqueio();
+});
+
+test('os itens e o total continuam salvos ao reabrir o app', async () => {
+    const { banco, comandaId } = await comComandaAberta();
+    await banco.adicionarItem(comandaId, 5, 2);
+    const antes = await banco.buscarComanda(comandaId);
+
+    await banco.abrir();
+
+    assert.deepEqual(await banco.buscarComanda(comandaId), antes);
+    assert.equal((await banco.listarMesas())[0].total_centavos, 4400);
 });
