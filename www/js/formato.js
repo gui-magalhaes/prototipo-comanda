@@ -11,7 +11,18 @@ var formato = (function () {
             ' às ' + doisDigitos(data.getHours()) + ':' + doisDigitos(data.getMinutes());
     }
 
+    // Centavos inteiros -> "R$ 25,00".
+    function moeda(centavos) {
+        return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function clientes(quantidade) {
+        return quantidade + (quantidade === 1 ? ' cliente' : ' clientes');
+    }
+
     return {
-        dataHora: dataHora
+        dataHora: dataHora,
+        moeda: moeda,
+        clientes: clientes
     };
 })();

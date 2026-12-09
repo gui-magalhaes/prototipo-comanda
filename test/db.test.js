@@ -124,3 +124,37 @@ test('encerrar registra o término uma vez, guarda o histórico e deixa o envio 
     assert.ok(encerrada.encerrada_em);
     assert.deepEqual((await banco.listarPendentes()).map((s) => s.id), [sessaoId]);
 });
+
+test('a comanda exige uma quantidade inteira positiva de clientes', async () => {
+    const banco = await novoBanco();
+    await banco.abrirSessao();
+
+    for (const pessoas of [0, -1, 2.5, NaN]) {
+        await assert.rejects(banco.abrirComanda(1, pessoas), /quantidade de clientes/);
+    }
+
+    assert.equal((await banco.listarMesas())[0].status, 'disponivel');
+});
+
+test('abrir a comanda ocupa a mesa na sessão aberta e persiste ao reabrir o app', async () => {
+    const banco = await novoBanco();
+    const sessao = await banco.abrirSessao();
+    const comandaId = await banco.abrirComanda(5, 3);
+
+    await banco.abrir();
+
+    const mesa = (await banco.listarMesas())[4];
+    assert.deepEqual([mesa.status, mesa.comanda_id, mesa.pessoas], ['ocupada', comandaId, 3]);
+    assert.equal((await banco.buscarComanda(comandaId)).sessao_id, sessao.id);
+});
+
+test('dois pedidos seguidos de abertura criam uma só comanda', async () => {
+    const banco = await novoBanco();
+    await banco.abrirSessao();
+
+    const resultados = await Promise.allSettled([banco.abrirComanda(2, 2), banco.abrirComanda(2, 2)]);
+
+    assert.deepEqual(resultados.map((r) => r.status), ['fulfilled', 'rejected']);
+    const sessaoId = (await banco.sessaoAberta()).id;
+    assert.equal((await banco.detalharSessao(sessaoId)).comandas.length, 1);
+});
