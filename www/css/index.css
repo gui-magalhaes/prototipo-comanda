@@ -234,6 +234,32 @@ button:disabled {
     font-size: 0.875rem;
 }
 
+/* ---------- Cardápio ---------- */
+
+.categoria {
+    gap: var(--space-2);
+}
+
+.produtos {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.produtos li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.preco {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
 /* ---------- Mesas ---------- */
 
 .grade-mesas {

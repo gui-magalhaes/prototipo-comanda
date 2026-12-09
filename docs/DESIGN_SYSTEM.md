@@ -152,11 +152,11 @@ O detalhe da comanda deve destacar mesa, quantidade de clientes, itens, quantida
 
 ## Tela do cardápio
 
-Apresentar produtos em lista, com nome e preço. Oferecer o CRUD: cadastro, consulta, edição e exclusão.
+Apresentar os produtos em lista, agrupados por categoria, com nome e preço. No MVP o cardápio é fixo e somente leitura: não há cadastro, edição nem exclusão.
 
-O formulário terá campos de nome e preço, com ações “Salvar produto” e “Cancelar”. A exclusão deve identificar o produto na confirmação.
+Indicar na tela que a lista está salva no aparelho.
 
-Os itens lançados em uma comanda devem preservar nome e preço da venda, mesmo que o produto seja alterado ou excluído depois.
+Os itens lançados em uma comanda devem preservar nome e preço da venda.
 
 ## Tela da sessão
 
