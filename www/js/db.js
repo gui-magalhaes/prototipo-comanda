@@ -191,8 +191,10 @@ var banco = (function () {
 
     // ---------- Cardápio e mesas ----------
 
+    // Na ordem do CARDAPIO, com os produtos de cada categoria juntos. Ordenar por
+    // nome no SQLite deixaria os acentuados ("Água") no fim.
     function listarProdutos() {
-        return consultar('SELECT * FROM produto ORDER BY categoria, nome');
+        return consultar('SELECT * FROM produto ORDER BY id');
     }
 
     // As 9 mesas, cada uma com os dados da comanda ativa (nulos se disponível).

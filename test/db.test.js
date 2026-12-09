@@ -19,6 +19,17 @@ test('inicializar de novo não duplica mesas nem cardápio', async () => {
     assert.equal((await banco.listarProdutos()).length, produtos.length);
 });
 
+test('o cardápio vem com cada categoria junta e preços em centavos', async () => {
+    const banco = await novoBanco();
+
+    const produtos = await banco.listarProdutos();
+
+    const categorias = produtos.map((p) => p.categoria).filter((c, i, lista) => c !== lista[i - 1]);
+    assert.deepEqual(categorias, ['Bebidas', 'Porções', 'Lanches', 'Pratos', 'Sobremesas']);
+    assert.equal(produtos[0].nome, 'Água mineral');
+    assert.ok(produtos.every((p) => Number.isInteger(p.preco_centavos) && p.preco_centavos > 0));
+});
+
 test('só existe uma sessão aberta por vez', async () => {
     const banco = await novoBanco();
     await banco.abrirSessao();
