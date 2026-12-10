@@ -72,6 +72,8 @@ A gravação usa o ID da sessão, então reenviar sobrescreve o mesmo documento.
 
 Na tela **Sessão**, o cartão "Firestore (remoto)" tem **Enviar pendências** e **Consultar Firestore**. A lista lida do serviço aparece separada do histórico local ("Encerradas neste aparelho"). Se o envio falhar, a sessão continua pendente e o botão pode ser tocado de novo.
 
+Na tela **Aparelho**: dados do plugin Device, estado da rede (Network Information), pendências e resultado da última tentativa. Ao voltar a conexão (`online`) o app tenta enviar as pendências sozinho; envios simultâneos reaproveitam o que já está em andamento. Estar online não garante acesso ao Firestore: se falhar, a sessão continua pendente.
+
 ## Configurar o Firestore
 
 1. No [console do Firebase](https://console.firebase.google.com), crie um projeto e um banco **Cloud Firestore** com o nome `(default)`.

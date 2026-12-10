@@ -119,6 +119,12 @@ var app = (function () {
             elemento('voltar').addEventListener('click', voltar);
             document.addEventListener('backbutton', aoVoltarNoAndroid, false);
 
+            // Conexão recuperada: tenta enviar as pendências (sem envios simultâneos,
+            // pois remoto.enviarPendentes reaproveita o envio em andamento).
+            document.addEventListener('online', function () {
+                remoto.enviarPendentes().catch(function (erro) { console.error(erro); });
+            }, false);
+
             irPara('mesas');
         }).catch(function (erro) {
             console.error('Erro ao iniciar o banco: ' + erro.message);
