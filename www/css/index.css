@@ -15,6 +15,7 @@
     --color-table-occupied: #FACC15;
     --color-table-awaiting-payment: #F87171;
     --color-danger: #F87171;
+    --color-danger-text: #FCA5A5;
     --color-on-status: #06283D;
 
     --font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -69,6 +70,13 @@ h2 {
     line-height: 1.3;
 }
 
+h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
 p {
     margin: 0;
 }
@@ -106,6 +114,7 @@ main {
     background: var(--color-navigation);
     border-top: 1px solid var(--color-border);
     padding-bottom: env(safe-area-inset-bottom);
+    overflow-x: auto; /* com fonte muito ampliada, rola a barra e não a página */
 }
 
 .navegacao button {
@@ -115,7 +124,7 @@ main {
     justify-content: center;
     gap: var(--space-1);
     min-height: 64px;
-    padding: var(--space-2) var(--space-1);
+    padding: var(--space-2) 0;
     border: 0;
     border-top: 3px solid transparent;
     background: none;
@@ -258,13 +267,17 @@ legend {
     list-style: none;
 }
 
+.lista:empty {
+    display: none;
+}
+
 .auxiliar {
     color: var(--color-text-muted);
     font-size: 0.875rem;
 }
 
 .erro-campo {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
     font-size: 0.875rem;
 }
 
@@ -348,9 +361,12 @@ legend {
 
 /* ---------- Mesas ---------- */
 
+/* Três colunas. Com fonte ampliada, usa menos colunas para não partir as palavras:
+   11ch acompanha a fonte e comporta "Aguardando". */
 .grade-mesas {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(11ch, calc((100% - 2 * var(--space-3)) / 3)), 1fr));
+    font-size: 0.875rem;
     gap: var(--space-3);
     margin: 0;
     padding: 0;
@@ -374,7 +390,7 @@ legend {
     border-radius: var(--radius-control);
     color: var(--color-on-status);
     font: 400 1rem/1.4 var(--font-family);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .mesa strong {
@@ -400,6 +416,10 @@ legend {
 
 .aguardando_pagamento {
     background: var(--color-table-awaiting-payment);
+}
+
+.sem-conexao {
+    background: var(--color-danger);
 }
 
 .situacao {
@@ -457,6 +477,17 @@ summary .item-descricao {
 
 details.cartao {
     display: block;
+}
+
+/* Seta que indica que a linha abre detalhes. */
+.expansivel summary {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.expansivel[open] summary .icone {
+    transform: rotate(180deg);
 }
 
 details > :not(summary) {

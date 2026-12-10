@@ -12,6 +12,9 @@
         unknown: 'Conectado (tipo desconhecido)'
     };
 
+    // Ícone Lucide "chevron-down".
+    var SETA = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
     function linha(rotulo, valor) {
         return '<p><strong>' + rotulo + ':</strong> ' + formato.texto(valor || 'Não informado') + '</p>';
     }
@@ -43,7 +46,7 @@
     function cartaoRede(pendentes) {
         var rede = estadoRede();
         var estado = rede
-            ? '<p class="situacao ' + (rede.conectado ? 'disponivel' : 'aguardando') + '">' +
+            ? '<p class="situacao ' + (rede.conectado ? 'disponivel' : 'sem-conexao') + '">' +
                 (rede.conectado ? 'Online' : 'Offline') + ' · ' + formato.texto(rede.descricao) + '</p>' +
                 (rede.conectado ? '<p class="auxiliar">Estar online não garante acesso ao Firestore.</p>' : '')
             : '<p class="erro-campo">Não foi possível ler o estado da rede (plugin Network Information).</p>';
@@ -66,37 +69,37 @@
             '</div>';
     }
 
-    function texto(pai, tag, valor) {
-        var elemento = document.createElement(tag);
-        elemento.textContent = valor;
-        pai.appendChild(elemento);
-        return elemento;
+    // Os dados vêm do serviço remoto: todo texto é escapado.
+    function comandaRemota(comanda) {
+        var itens = (comanda.itens || []).map(function (item) {
+            return '<li><div class="item-descricao">' +
+                '<span>' + formato.texto(item.quantidade) + ' × ' + formato.texto(item.nome) + '</span>' +
+                '<span class="preco">' + formato.moeda(item.preco_centavos * item.quantidade) + '</span>' +
+                '</div></li>';
+        }).join('');
+
+        return '<div>' +
+            '<p class="item-descricao"><strong>Mesa ' + formato.texto(comanda.mesa) + '</strong>' +
+            '<strong class="preco">' + formato.moeda(comanda.total_centavos) + '</strong></p>' +
+            (itens ? '<ul class="itens">' + itens + '</ul>' : '<p class="auxiliar">Nenhum item lançado.</p>') +
+            '</div>';
     }
 
-    function desenharLista(lista, sessoes) {
-        lista.replaceChildren();
-        sessoes.forEach(function (sessao) {
-            var cartao = document.createElement('li');
-            cartao.className = 'cartao';
-            texto(cartao, 'h3', 'Sessão de ' + formato.dataHora(sessao.aberta_em));
-            texto(cartao, 'p', 'Encerrada em ' + formato.dataHora(sessao.encerrada_em));
-            texto(cartao, 'p', formato.clientes(sessao.clientes_atendidos) +
-                ' · Total recebido: ' + formato.moeda(sessao.total_recebido_centavos));
+    function sessaoRemota(sessao) {
+        var comandas = sessao.comandas || [];
 
-            var detalhes = document.createElement('details');
-            texto(detalhes, 'summary', 'Comandas (' + sessao.comandas_pagas + ')');
-            (sessao.comandas || []).forEach(function (comanda) {
-                texto(detalhes, 'h4', 'Mesa ' + comanda.mesa + ' · ' + formato.moeda(comanda.total_centavos));
-                var itens = document.createElement('ul');
-                (comanda.itens || []).forEach(function (item) {
-                    texto(itens, 'li', item.quantidade + ' × ' + item.nome + ' · ' +
-                        formato.moeda(item.preco_centavos * item.quantidade));
-                });
-                detalhes.appendChild(itens);
-            });
-            cartao.appendChild(detalhes);
-            lista.appendChild(cartao);
-        });
+        return '<li class="cartao">' +
+            '<h3>Sessão de ' + formato.dataHora(sessao.aberta_em) + '</h3>' +
+            '<p class="auxiliar">Encerrada em ' + formato.dataHora(sessao.encerrada_em) + '</p>' +
+            '<p>' + formato.texto(formato.clientes(sessao.clientes_atendidos)) +
+            ' · Total recebido: ' + formato.moeda(sessao.total_recebido_centavos) + '</p>' +
+            (comandas.length
+                ? '<details class="expansivel">' +
+                    '<summary><strong>Comandas (' + comandas.length + ')</strong>' + SETA + '</summary>' +
+                    comandas.map(comandaRemota).join('') +
+                    '</details>'
+                : '<p class="auxiliar">Nenhuma comanda nesta sessão.</p>') +
+            '</li>';
     }
 
     function prepararConsulta(secao) {
@@ -113,14 +116,16 @@
         consultar.addEventListener('click', async function () {
             consultar.disabled = true;
             lista.replaceChildren();
+            consulta.classList.remove('erro-campo');
             consulta.textContent = 'Consultando o Firestore…';
             try {
                 var sessoes = await remoto.listarSessoes();
-                desenharLista(lista, sessoes);
+                lista.innerHTML = sessoes.map(sessaoRemota).join('');
                 consulta.textContent = sessoes.length ? 'Sessões recebidas do Firestore: ' + sessoes.length + '.' :
                     'Nenhuma sessão encontrada no Firestore.';
             } catch (erro) {
                 lista.replaceChildren();
+                consulta.classList.add('erro-campo');
                 consulta.textContent = 'Não foi possível consultar o Firestore. Tente novamente. ' + erro.message;
             } finally {
                 consultar.disabled = false;
@@ -150,7 +155,7 @@
         titulo: 'Aparelho',
         mostrar: function (secao) {
             if (secao.querySelector('[data-rede]')) return desenhar(secao);
-            secao.innerHTML = cartaoDispositivo() + '<div data-rede></div><div data-firestore></div>';
+            secao.innerHTML = cartaoDispositivo() + '<div data-rede></div><div class="tela" data-firestore></div>';
             prepararConsulta(secao.querySelector('[data-firestore]'));
             // Atualiza quando a conexão muda ou um envio termina, enquanto a tela existe.
             ['online', 'offline', 'envio-concluido'].forEach(function (nome) {
