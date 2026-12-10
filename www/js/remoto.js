@@ -3,6 +3,7 @@
 var remoto = (function () {
     var TEMPO_LIMITE_MS = 15000;
     var envioEmAndamento = null;
+    var ultimaTentativa = null; // { em, enviadas, falhas, erro } da última execução
 
     // ---------- Conversão para o formato do Firestore ----------
 
@@ -150,7 +151,14 @@ var remoto = (function () {
                     });
                 });
             }, Promise.resolve());
+        }, function (erro) {
+            resultado.falhas++;
+            resultado.erro = erro.message;
         }).then(function () {
+            ultimaTentativa = { em: new Date().toISOString(), enviadas: resultado.enviadas, falhas: resultado.falhas, erro: resultado.erro };
+            if (typeof document !== 'undefined') {
+                document.dispatchEvent(new CustomEvent('envio-concluido'));
+            }
             return resultado;
         });
     }
@@ -181,6 +189,7 @@ var remoto = (function () {
 
     return {
         enviarPendentes: enviarPendentes,
+        ultimaTentativa: function () { return ultimaTentativa; },
         listarSessoes: listarSessoes
     };
 })();

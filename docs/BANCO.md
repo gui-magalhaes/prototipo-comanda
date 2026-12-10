@@ -68,7 +68,11 @@ comandas: [ { id, mesa, pessoas, total_centavos, aberta_em, paga_em,
               itens: [ { id, nome, preco_centavos, quantidade } ] } ]
 ```
 
-A gravação usa o ID da sessão, então reenviar sobrescreve o mesmo documento. A sessão inteira vai num único documento (limite do Firestore: 1 MiB), então não há envio parcial.
+A gravação usa o ID da sessão, e as regras aceitam reenviar o mesmo conteúdo sem duplicar o documento. A sessão inteira vai num único documento (limite do Firestore: 1 MiB), então não há envio parcial.
+
+Na tela **Sessão**, o cartão "Firestore (remoto)" tem **Enviar pendências** e **Consultar Firestore**. A lista lida do serviço aparece separada do histórico local ("Encerradas neste aparelho"). Se o envio falhar, a sessão continua pendente e o botão pode ser tocado de novo.
+
+Na tela **Aparelho**: dados do plugin Device, estado da rede (Network Information), pendências e resultado da última tentativa. Ao voltar a conexão (`online`) o app tenta enviar as pendências sozinho; envios simultâneos reaproveitam o que já está em andamento. Estar online não garante acesso ao Firestore: se falhar, a sessão continua pendente.
 
 ## Configurar o Firestore
 
@@ -101,6 +105,6 @@ O banco da demonstração permite leitura e criação de sessões sem login. Use
 ## Demonstrar a persistência remota
 
 1. No APK compilado com a configuração do grupo, abra uma sessão e uma comanda. Adicione um produto, peça a conta, registre o pagamento e encerre a sessão.
-2. Em **Aparelho**, confira a quantidade de sessões pendentes. Toque em **Enviar pendências**. Após a confirmação, confira a nova contagem.
+2. Em **Aparelho**, confira a quantidade de sessões pendentes. Se houver pendências, toque em **Tentar enviar agora**. Após a confirmação, confira a nova contagem.
 3. Toque em **Consultar Firestore**. Confira a data, o total e os itens da comanda na lista remota. No console, a aba **Dados** mostra a mesma sessão na coleção `sessoes`.
 4. Para testar a recuperação, encerre outra sessão sem internet e tente enviar. Ela deve continuar pendente. Reconecte o aparelho e repita o envio. Consulte o Firestore e confira que há apenas um documento para essa sessão.

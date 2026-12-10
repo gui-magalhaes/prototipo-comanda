@@ -70,6 +70,7 @@
                 numero: numero.value.trim(),
                 data: secao.querySelector('#nota-data').value
             }).then(function () {
+                notificacoes.cancelar(parametros.comandaId);
                 app.mostrarMensagem('Pagamento registrado. Mesa ' + parametros.mesa + ' disponível.');
                 // Se o garçom já saiu do formulário, não troca a tela dele.
                 if (secao.isConnected) {

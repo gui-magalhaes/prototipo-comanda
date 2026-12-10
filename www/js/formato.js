@@ -11,6 +11,23 @@ var formato = (function () {
             ' às ' + doisDigitos(data.getHours()) + ':' + doisDigitos(data.getMinutes());
     }
 
+    // "2026-12-08" (campo de data) -> "08/12/2026", sem passar por fuso horário.
+    function data(dia) {
+        return dia.split('-').reverse().join('/');
+    }
+
+    // Milissegundos -> "1 h 25 min", arredondado para o minuto mais próximo.
+    function duracao(ms) {
+        var minutos = Math.round(ms / 60000);
+        var horas = Math.floor(minutos / 60);
+        return (horas ? horas + ' h ' : '') + (minutos % 60) + ' min';
+    }
+
+    // Escapa texto digitado pelo usuário antes de entrar no HTML.
+    function texto(valor) {
+        return String(valor).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     // Centavos inteiros -> "R$ 25,00".
     function moeda(centavos) {
         return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -36,6 +53,9 @@ var formato = (function () {
 
     return {
         dataHora: dataHora,
+        data: data,
+        duracao: duracao,
+        texto: texto,
         moeda: moeda,
         clientes: clientes,
         porCategoria: porCategoria

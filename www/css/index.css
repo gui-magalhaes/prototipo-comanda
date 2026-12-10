@@ -418,6 +418,51 @@ legend {
     font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Resumo da sessão ---------- */
+
+.indicadores {
+    margin: 0;
+}
+
+.indicadores div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.indicadores dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+}
+
+summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: var(--touch-target-min);
+    list-style: none;
+}
+
+summary::-webkit-details-marker {
+    display: none;
+}
+
+summary .item-descricao {
+    flex-wrap: wrap;
+}
+
+details.cartao {
+    display: block;
+}
+
+details > :not(summary) {
+    margin-top: var(--space-3);
+}
+
 .aviso {
     color: var(--color-text-muted);
     text-align: center;

@@ -1,5 +1,71 @@
-// A tela de aparelho também concentra as ações manuais de envio e consulta.
+// Tela Aparelho: dados do plugin Device, estado da rede (Network Information)
+// e situação do envio de pendências ao Firestore.
 (function () {
+    var NOMES_REDE = {
+        wifi: 'Wi-Fi',
+        cellular: 'Dados móveis',
+        ethernet: 'Ethernet',
+        '2g': 'Móvel 2G',
+        '3g': 'Móvel 3G',
+        '4g': 'Móvel 4G',
+        '5g': 'Móvel 5G',
+        unknown: 'Conectado (tipo desconhecido)'
+    };
+
+    function linha(rotulo, valor) {
+        return '<p><strong>' + rotulo + ':</strong> ' + formato.texto(valor || 'Não informado') + '</p>';
+    }
+
+    function cartaoDispositivo() {
+        if (typeof device === 'undefined') {
+            return '<div class="cartao"><h2>Dispositivo</h2><p class="erro-campo">O plugin Device não está disponível.</p></div>';
+        }
+        return '<div class="cartao"><h2>Dispositivo</h2>' +
+            linha('Fabricante', device.manufacturer) +
+            linha('Modelo', device.model) +
+            linha('Plataforma', device.platform) +
+            linha('Versão do sistema', device.version) +
+            '</div>';
+    }
+
+    // Retorna { conectado, descricao } ou null se o plugin não responde.
+    function estadoRede() {
+        var conexao = navigator.connection;
+        if (!conexao || typeof conexao.type !== 'string') {
+            return null;
+        }
+        if (conexao.type === 'none') {
+            return { conectado: false, descricao: 'Sem conexão' };
+        }
+        return { conectado: true, descricao: NOMES_REDE[conexao.type] || conexao.type };
+    }
+
+    function cartaoRede(pendentes) {
+        var rede = estadoRede();
+        var estado = rede
+            ? '<p class="situacao ' + (rede.conectado ? 'disponivel' : 'aguardando') + '">' +
+                (rede.conectado ? 'Online' : 'Offline') + ' · ' + formato.texto(rede.descricao) + '</p>' +
+                (rede.conectado ? '<p class="auxiliar">Estar online não garante acesso ao Firestore.</p>' : '')
+            : '<p class="erro-campo">Não foi possível ler o estado da rede (plugin Network Information).</p>';
+
+        var tentativa = remoto.ultimaTentativa();
+        var resultado;
+        if (!tentativa) {
+            resultado = 'Nenhuma tentativa de envio desde que o app foi aberto.';
+        } else if (tentativa.falhas) {
+            resultado = 'Falhou em ' + formato.dataHora(tentativa.em) + ': ' + formato.texto(tentativa.erro || 'erro desconhecido') +
+                '. O registro continua salvo no aparelho.';
+        } else {
+            resultado = 'Concluída em ' + formato.dataHora(tentativa.em) + ' (' + tentativa.enviadas + ' enviada(s)).';
+        }
+
+        return '<div class="cartao"><h2>Rede e envio</h2>' + estado +
+            '<p><strong>Envios pendentes:</strong> ' + pendentes + '</p>' +
+            '<p><strong>Última tentativa:</strong> ' + resultado + '</p>' +
+            '<button type="button" class="botao" data-acao="enviar"' + (pendentes ? '' : ' disabled') + '>Tentar enviar agora</button>' +
+            '</div>';
+    }
+
     function texto(pai, tag, valor) {
         var elemento = document.createElement(tag);
         elemento.textContent = valor;
@@ -33,53 +99,16 @@
         });
     }
 
-    function mostrar(secao) {
+    function prepararConsulta(secao) {
         secao.innerHTML =
-            '<div class="cartao"><h2>Pendências neste aparelho</h2>' +
-            '<p data-pendencias role="status"></p>' +
-            '<button type="button" class="botao" data-enviar>Enviar pendências</button>' +
-            '<p data-envio role="status"></p></div>' +
             '<div class="cartao"><h2>Sessões no Firestore</h2>' +
             '<button type="button" class="botao secundario" data-consultar>Consultar Firestore</button>' +
             '<p data-consulta role="status">Consulte para ver as sessões enviadas pelo grupo.</p></div>' +
             '<ul class="lista" aria-label="Sessões lidas do Firestore"></ul>';
 
-        var enviar = secao.querySelector('[data-enviar]');
         var consultar = secao.querySelector('[data-consultar]');
-        var pendencias = secao.querySelector('[data-pendencias]');
-        var envio = secao.querySelector('[data-envio]');
         var consulta = secao.querySelector('[data-consulta]');
         var lista = secao.querySelector('ul');
-
-        async function atualizarContagem() {
-            try {
-                var registros = await banco.listarPendentes();
-                pendencias.textContent = registros.length === 1 ? '1 sessão pendente.' :
-                    registros.length + ' sessões pendentes.';
-            } catch (erro) {
-                pendencias.textContent = 'Não foi possível consultar as pendências deste aparelho.';
-            }
-        }
-
-        enviar.addEventListener('click', async function () {
-            enviar.disabled = true;
-            envio.textContent = 'Enviando…';
-            try {
-                var resultado = await remoto.enviarPendentes();
-                if (resultado.falhas) {
-                    envio.textContent = 'Enviadas: ' + resultado.enviadas + '. Continuam pendentes: ' +
-                        resultado.falhas + '. Tente novamente. ' + resultado.erro;
-                } else {
-                    envio.textContent = resultado.enviadas ? 'Sessões enviadas: ' + resultado.enviadas + '.' :
-                        'Nenhuma sessão pendente de envio.';
-                }
-            } catch (erro) {
-                envio.textContent = 'Falha ao enviar. Confira as pendências e tente novamente. ' + erro.message;
-            } finally {
-                await atualizarContagem();
-                enviar.disabled = false;
-            }
-        });
 
         consultar.addEventListener('click', async function () {
             consultar.disabled = true;
@@ -97,9 +126,43 @@
                 consultar.disabled = false;
             }
         });
-
-        return atualizarContagem();
     }
 
-    app.registrarTela('aparelho', { titulo: 'Aparelho', mostrar: mostrar });
+    function desenhar(secao) {
+        return banco.listarPendentes().then(function (pendentes) {
+            secao.querySelector('[data-rede]').innerHTML = cartaoRede(pendentes.length);
+            var botao = secao.querySelector('[data-acao="enviar"]');
+            botao.addEventListener('click', function () {
+                botao.disabled = true;
+                botao.textContent = 'Enviando…';
+                remoto.enviarPendentes().then(function (r) {
+                    if (r.falhas) {
+                        app.mostrarMensagem('Não foi possível enviar agora. O registro continua salvo no aparelho', true);
+                    } else {
+                        app.mostrarMensagem('Sessões enviadas ao Firestore');
+                    }
+                });
+            });
+        });
+    }
+
+    app.registrarTela('aparelho', {
+        titulo: 'Aparelho',
+        mostrar: function (secao) {
+            if (secao.querySelector('[data-rede]')) return desenhar(secao);
+            secao.innerHTML = cartaoDispositivo() + '<div data-rede></div><div data-firestore></div>';
+            prepararConsulta(secao.querySelector('[data-firestore]'));
+            // Atualiza quando a conexão muda ou um envio termina, enquanto a tela existe.
+            ['online', 'offline', 'envio-concluido'].forEach(function (nome) {
+                document.addEventListener(nome, function aoMudar() {
+                    if (!secao.isConnected) {
+                        document.removeEventListener(nome, aoMudar);
+                    } else if (!secao.hidden) {
+                        desenhar(secao).catch(console.error);
+                    }
+                }, false);
+            });
+            return desenhar(secao);
+        }
+    });
 })();

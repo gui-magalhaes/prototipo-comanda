@@ -82,6 +82,8 @@
             : '<button type="button" class="botao" data-acao="adicionar">Adicionar itens</button>' +
                 '<button type="button" class="botao secundario" data-acao="pedir-conta">Pedir a conta</button>';
 
+        botoes += '<button type="button" class="botao secundario" data-acao="imprimir">Imprimir comanda</button>';
+
         return '<div class="acoes">' + botoes + '</div>';
     }
 
@@ -101,10 +103,27 @@
             app.abrir('adicionar-itens', parametros);
         });
         aoTocar('pedir-conta', function () {
-            gravar(secao, banco.pedirConta(parametros.comandaId), redesenhar, 'Conta pedida');
+            gravar(secao, banco.pedirConta(parametros.comandaId).then(function (mesa) {
+                // A notificação é um extra: sem permissão, a conta continua pedida.
+                notificacoes.avisarConta(parametros.comandaId, mesa);
+            }), redesenhar, 'Conta pedida');
         });
         aoTocar('retomar', function () {
-            gravar(secao, banco.retomarAtendimento(parametros.comandaId), redesenhar, 'Atendimento retomado');
+            gravar(secao, banco.retomarAtendimento(parametros.comandaId).then(function () {
+                notificacoes.cancelar(parametros.comandaId);
+            }), redesenhar, 'Atendimento retomado');
+        });
+        aoTocar('imprimir', function () {
+            var botao = secao.querySelector('[data-acao="imprimir"]');
+            botao.disabled = true;
+            banco.buscarComanda(parametros.comandaId).then(function (comanda) {
+                return impressao.imprimirComAviso(impressao.htmlComanda(comanda), 'Comanda mesa ' + comanda.mesa);
+            }).catch(function (erro) {
+                console.error(erro);
+                app.mostrarMensagem('Não foi possível gerar a impressão.', true);
+            }).then(function () {
+                botao.disabled = false;
+            });
         });
         aoTocar('pagar', function () {
             app.abrir('pagamento', parametros);

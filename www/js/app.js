@@ -1,6 +1,9 @@
 // Inicialização e navegação. Cada tela se registra com app.registrarTela e é
 // desenhada em um <section> próprio. Detalhes e formulários são empilhados com
 // app.abrir, e app.voltar retorna à tela anterior sem perder o que estava nela.
+// Os toques em notificações só são entregues depois que o app está pronto para tratá-los.
+window.skipLocalNotificationReady = true;
+
 var app = (function () {
     var telas = {};
     var pilha = []; // [{ nome, parametros, elemento }]
@@ -93,6 +96,20 @@ var app = (function () {
         }
     }
 
+    // Toque numa notificação: abre a comanda, ou avisa que ela já foi encerrada.
+    function abrirPelaNotificacao(dados) {
+        banco.buscarComanda(dados.comandaId).then(function (comanda) {
+            if (!comanda || comanda.status === 'paga') {
+                mostrarMensagem('Este atendimento já foi encerrado.', true);
+                return;
+            }
+            irPara('mesas');
+            abrir('comanda', { mesa: dados.mesa, comandaId: dados.comandaId });
+        }).catch(function (erro) {
+            console.error(erro);
+        });
+    }
+
     function mostrarFalhaDeInicializacao() {
         var conteudo = elemento('conteudo');
         conteudo.innerHTML =
@@ -119,7 +136,14 @@ var app = (function () {
             elemento('voltar').addEventListener('click', voltar);
             document.addEventListener('backbutton', aoVoltarNoAndroid, false);
 
+            // Conexão recuperada: tenta enviar as pendências (sem envios simultâneos,
+            // pois remoto.enviarPendentes reaproveita o envio em andamento).
+            document.addEventListener('online', function () {
+                remoto.enviarPendentes().catch(function (erro) { console.error(erro); });
+            }, false);
+
             irPara('mesas');
+            notificacoes.aoTocar(abrirPelaNotificacao);
         }).catch(function (erro) {
             console.error('Erro ao iniciar o banco: ' + erro.message);
             mostrarFalhaDeInicializacao();
