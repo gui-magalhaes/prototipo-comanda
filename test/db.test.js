@@ -309,3 +309,64 @@ test('sem forma de pagamento válida a mesa continua aguardando', async () => {
 
     assert.equal((await banco.listarMesas())[0].status, 'aguardando_pagamento');
 });
+
+const MINUTO = 60000;
+
+// Duas comandas pagas (20 e 40 min) e uma pendente, com o relógio controlado.
+async function sessaoComMovimento(t) {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-08T18:00:00Z') });
+    const banco = await novoBanco();
+    const { id: sessaoId } = await banco.abrirSessao();
+
+    const primeira = await banco.abrirComanda(1, 2);
+    const segunda = await banco.abrirComanda(2, 1);
+    const pendente = await banco.abrirComanda(3, 5);
+    await banco.adicionarItem(primeira, 5); // 2200
+    await banco.adicionarItem(segunda, 1, 2); // 800
+    await banco.adicionarItem(pendente, 9); // 2800
+
+    t.mock.timers.tick(20 * MINUTO);
+    await banco.pedirConta(primeira);
+    await banco.registrarPagamento(primeira, 'pix');
+
+    t.mock.timers.tick(10 * MINUTO);
+    await banco.pedirConta(segunda);
+    await banco.retomarAtendimento(segunda);
+    t.mock.timers.tick(10 * MINUTO);
+    await banco.pedirConta(segunda);
+    await banco.registrarPagamento(segunda, 'dinheiro');
+
+    return { banco, sessaoId, pendente };
+}
+
+test('o resumo soma só as comandas pagas e mostra as pendentes à parte', async (t) => {
+    const { banco, sessaoId } = await sessaoComMovimento(t);
+
+    const { resumo, comandas } = await banco.detalharSessao(sessaoId);
+
+    assert.deepEqual(resumo, {
+        duracao_ms: 40 * MINUTO, // sessão aberta: até agora
+        clientes_atendidos: 3,
+        comandas_pagas: 2,
+        total_recebido_centavos: 3000,
+        media_por_cliente_centavos: 1000,
+        tempo_medio_atendimento_ms: 30 * MINUTO, // retomar não reinicia a contagem
+        comandas_pendentes: 1,
+        total_pendente_centavos: 2800
+    });
+    assert.deepEqual(comandas.map((c) => c.itens.length), [1, 1, 1]);
+});
+
+test('o resumo da sessão encerrada não muda com o tempo nem ao reabrir o app', async (t) => {
+    const { banco, sessaoId, pendente } = await sessaoComMovimento(t);
+    await banco.pedirConta(pendente);
+    await banco.registrarPagamento(pendente, 'credito');
+    await banco.encerrarSessao();
+    const antes = await banco.detalharSessao(sessaoId);
+
+    t.mock.timers.tick(120 * MINUTO);
+    await banco.abrir();
+
+    assert.equal(antes.resumo.duracao_ms, 40 * MINUTO);
+    assert.deepEqual(await banco.detalharSessao(sessaoId), antes);
+});
