@@ -97,3 +97,20 @@ test('falha em uma sessão não impede as demais e o reenvio reaproveita o ID', 
     assert.equal(urls.filter((u) => u.includes('/sessoes/' + primeira + '?')).length, 2);
     assert.equal(urls.filter((u) => u.includes('/sessoes/' + segunda + '?')).length, 1);
 });
+
+test('guarda o resultado da última tentativa de envio', async () => {
+    const { banco } = await comSessaoPendente();
+    let falhar = true;
+    const remoto = novoRemoto(banco, () => falhar ? Promise.reject(new Error('sem rede')) : sucesso());
+
+    assert.equal(remoto.ultimaTentativa(), null);
+
+    await remoto.enviarPendentes();
+    assert.equal(remoto.ultimaTentativa().falhas, 1);
+    assert.equal(remoto.ultimaTentativa().erro, 'sem rede');
+
+    falhar = false;
+    await remoto.enviarPendentes();
+    assert.equal(remoto.ultimaTentativa().enviadas, 1);
+    assert.equal(remoto.ultimaTentativa().falhas, 0);
+});
