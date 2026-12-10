@@ -70,6 +70,8 @@ comandas: [ { id, mesa, pessoas, total_centavos, aberta_em, paga_em,
 
 A gravação usa o ID da sessão, então reenviar sobrescreve o mesmo documento. A sessão inteira vai num único documento (limite do Firestore: 1 MiB), então não há envio parcial.
 
+Na tela **Sessão**, o cartão "Firestore (remoto)" tem **Enviar pendências** e **Consultar Firestore**. A lista lida do serviço aparece separada do histórico local ("Encerradas neste aparelho"). Se o envio falhar, a sessão continua pendente e o botão pode ser tocado de novo.
+
 ## Configurar o Firestore
 
 1. No [console do Firebase](https://console.firebase.google.com), crie um projeto e um banco **Cloud Firestore** com o nome `(default)`.

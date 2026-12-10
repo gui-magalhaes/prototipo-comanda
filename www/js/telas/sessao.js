@@ -1,5 +1,8 @@
 // Tela Sessão: abrir e encerrar o turno e ver o histórico deste aparelho.
 (function () {
+    // Última consulta ao Firestore, mantida enquanto o app está aberto.
+    var consultaRemota = null; // { sessoes } ou { erro }
+
     function botaoResumo(sessaoId) {
         return '<button type="button" class="botao secundario" data-resumo="' + sessaoId + '">Ver resumo e comandas</button>';
     }
@@ -50,10 +53,43 @@
             (lista ? '<ul class="lista">' + lista + '</ul>' : '<p class="aviso">Nenhuma sessão encerrada.</p>');
     }
 
+    function listaRemota() {
+        if (!consultaRemota) {
+            return '<p class="aviso">Toque em "Consultar Firestore" para ler as sessões do serviço remoto.</p>';
+        }
+        if (consultaRemota.erro) {
+            return '<p class="erro-campo" role="alert">' + formato.texto(consultaRemota.erro) + '</p>';
+        }
+        if (!consultaRemota.sessoes.length) {
+            return '<p class="aviso">Nenhuma sessão no Firestore.</p>';
+        }
+        return '<ul class="lista">' + consultaRemota.sessoes.map(function (s) {
+            var comandas = s.comandas || [];
+            return '<li class="cartao">' +
+                '<p>Início: ' + formato.dataHora(s.aberta_em) + '</p>' +
+                '<p>' + comandas.length + ' comandas · ' + formato.moeda(s.total_recebido_centavos || 0) + ' recebidos</p>' +
+                '<p class="auxiliar">Aparelho: ' + formato.texto((s.instalacao_id || '').slice(0, 8)) + '</p>' +
+                '</li>';
+        }).join('') + '</ul>';
+    }
+
+    // Envio das pendências e consulta ao serviço remoto, sempre por toque explícito.
+    function cartaoRemoto(pendentes) {
+        return '<h2>Firestore (remoto)</h2>' +
+            '<div class="cartao">' +
+            '<p>' + (pendentes.length
+                ? pendentes.length + (pendentes.length === 1 ? ' sessão aguardando envio.' : ' sessões aguardando envio.')
+                : 'Nenhum envio pendente.') + '</p>' +
+            '<button type="button" class="botao" data-acao="enviar"' + (pendentes.length ? '' : ' disabled') + '>Enviar pendências</button>' +
+            '<button type="button" class="botao secundario" data-acao="consultar">Consultar Firestore</button>' +
+            '</div>' +
+            '<h3>Sessões lidas do Firestore</h3>' + listaRemota();
+    }
+
     function desenhar(secao) {
-        return Promise.all([banco.sessaoAberta(), banco.listarMesas(), banco.listarSessoes()]).then(function (dados) {
+        return Promise.all([banco.sessaoAberta(), banco.listarMesas(), banco.listarSessoes(), banco.listarPendentes()]).then(function (dados) {
             var comandas = dados[1].filter(function (m) { return m.comanda_id; });
-            secao.innerHTML = cartaoAtual(dados[0], comandas) + historico(dados[2]);
+            secao.innerHTML = cartaoAtual(dados[0], comandas) + historico(dados[2]) + cartaoRemoto(dados[3]);
             ligarAcoes(secao);
         });
     }
@@ -95,6 +131,25 @@
             });
         });
 
+        aoTocar('enviar', function () {
+            executar(secao, botao('enviar'), 'Enviando…', function () {
+                return remoto.enviarPendentes().then(function (r) {
+                    if (r.falhas) {
+                        throw new Error('Não foi possível enviar agora. O registro continua salvo no aparelho. (' + r.erro + ')');
+                    }
+                });
+            }, 'Sessões enviadas ao Firestore');
+        });
+        aoTocar('consultar', function () {
+            executar(secao, botao('consultar'), 'Consultando…', function () {
+                return remoto.listarSessoes().then(function (sessoes) {
+                    consultaRemota = { sessoes: sessoes };
+                }, function (erro) {
+                    consultaRemota = { erro: 'Não foi possível consultar o Firestore. ' + erro.message };
+                    throw new Error('Não foi possível consultar o Firestore.');
+                });
+            }, 'Consulta concluída');
+        });
         aoTocar('abrir', function () {
             executar(secao, botao('abrir'), 'Abrindo…', banco.abrirSessao, 'Sessão aberta');
         });

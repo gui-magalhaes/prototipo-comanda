@@ -68,3 +68,32 @@ test('a listagem converte os documentos do Firestore', async () => {
 
     assert.deepEqual(await remoto.listarSessoes(), [{ id: 'abc', comandas_pagas: 3, comandas: [] }]);
 });
+
+test('falha em uma sessão não impede as demais e o reenvio reaproveita o ID', async () => {
+    const banco = await novoBanco();
+    await banco.abrirSessao();
+    const primeira = await banco.encerrarSessao();
+    await banco.abrirSessao();
+    const segunda = await banco.encerrarSessao();
+    const urls = [];
+    let falhar = true;
+    const remoto = novoRemoto(banco, (url) => {
+        urls.push(url);
+        if (falhar && url.includes('/sessoes/' + primeira + '?')) {
+            return Promise.resolve({ ok: false, status: 503 });
+        }
+        return sucesso();
+    });
+
+    const parcial = await remoto.enviarPendentes();
+    assert.equal(parcial.enviadas, 1);
+    assert.equal(parcial.falhas, 1);
+    assert.deepEqual((await banco.listarPendentes()).map((s) => s.id), [primeira]);
+
+    falhar = false;
+    const final = await remoto.enviarPendentes();
+    assert.equal(final.enviadas, 1);
+    assert.equal((await banco.listarPendentes()).length, 0);
+    assert.equal(urls.filter((u) => u.includes('/sessoes/' + primeira + '?')).length, 2);
+    assert.equal(urls.filter((u) => u.includes('/sessoes/' + segunda + '?')).length, 1);
+});
