@@ -8,6 +8,7 @@
         Apache Cordova Team
     </author>
     <content src="index.html" />
+    <access origin="https://firestore.googleapis.com" />
     <preference name="BackgroundColor" value="#ff06283D" />
     <preference name="StatusBarBackgroundColor" value="#06283D" />
     <allow-intent href="http://*/*" />

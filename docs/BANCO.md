@@ -68,7 +68,7 @@ comandas: [ { id, mesa, pessoas, total_centavos, aberta_em, paga_em,
               itens: [ { id, nome, preco_centavos, quantidade } ] } ]
 ```
 
-A gravação usa o ID da sessão, então reenviar sobrescreve o mesmo documento. A sessão inteira vai num único documento (limite do Firestore: 1 MiB), então não há envio parcial.
+A gravação usa o ID da sessão, e as regras aceitam reenviar o mesmo conteúdo sem duplicar o documento. A sessão inteira vai num único documento (limite do Firestore: 1 MiB), então não há envio parcial.
 
 Na tela **Sessão**, o cartão "Firestore (remoto)" tem **Enviar pendências** e **Consultar Firestore**. A lista lida do serviço aparece separada do histórico local ("Encerradas neste aparelho"). Se o envio falhar, a sessão continua pendente e o botão pode ser tocado de novo.
 
@@ -76,20 +76,35 @@ Na tela **Aparelho**: dados do plugin Device, estado da rede (Network Informatio
 
 ## Configurar o Firestore
 
-1. No [console do Firebase](https://console.firebase.google.com), crie um projeto e um banco **Cloud Firestore** com o nome `(default)`.
-2. Adicione um app Web ao projeto e copie `projectId` e `apiKey` para `www/js/config-firebase.js`.
-3. Publique estas regras:
+1. No [console do Firebase](https://console.firebase.google.com), abra o projeto didático do grupo ou crie um projeto exclusivo para a demonstração. Em **Firestore Database**, crie o banco **Standard** com o ID `(default)` e selecione a região.
+2. Em **Visão geral do projeto**, registre um aplicativo **Web**. Em **Configurações do projeto → Seus aplicativos**, copie os valores públicos `projectId` e `apiKey` do app Web para os campos de mesmo nome em `www/js/config-firebase.js`. O Comandaê já usa a API REST. Essas são as únicas duas configurações que o código lê.
+3. Na aba **Regras** do banco didático, publique as regras abaixo. Elas aceitam novas sessões e permitem repetir um envio com conteúdo idêntico.
 
 ```text
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /sessoes/{sessaoId} {
-      allow read, create, update: if true;
+      allow read: if true;
+      allow create: if request.resource.data.instalacao_id is string
+                    && request.resource.data.aberta_em is string
+                    && request.resource.data.encerrada_em is string
+                    && request.resource.data.clientes_atendidos is int
+                    && request.resource.data.comandas_pagas is int
+                    && request.resource.data.total_recebido_centavos is int
+                    && request.resource.data.comandas is list;
+      allow update: if request.resource.data == resource.data;
       allow delete: if false;
     }
   }
 }
 ```
 
-Essas regras servem **apenas para o trabalho**: como o app não tem login, qualquer pessoa com o `projectId` pode ler e gravar sessões. Não use dados reais e feche o acesso depois da avaliação.
+O banco da demonstração permite leitura e criação de sessões sem login. Use dados fictícios e encerre o acesso público depois da avaliação.
+
+## Demonstrar a persistência remota
+
+1. No APK compilado com a configuração do grupo, abra uma sessão e uma comanda. Adicione um produto, peça a conta, registre o pagamento e encerre a sessão.
+2. Em **Aparelho**, confira a quantidade de sessões pendentes. Se houver pendências, toque em **Tentar enviar agora**. Após a confirmação, confira a nova contagem.
+3. Toque em **Consultar Firestore**. Confira a data, o total e os itens da comanda na lista remota. No console, a aba **Dados** mostra a mesma sessão na coleção `sessoes`.
+4. Para testar a recuperação, encerre outra sessão sem internet e tente enviar. Ela deve continuar pendente. Reconecte o aparelho e repita o envio. Consulte o Firestore e confira que há apenas um documento para essa sessão.

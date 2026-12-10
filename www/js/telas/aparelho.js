@@ -66,9 +66,71 @@
             '</div>';
     }
 
+    function texto(pai, tag, valor) {
+        var elemento = document.createElement(tag);
+        elemento.textContent = valor;
+        pai.appendChild(elemento);
+        return elemento;
+    }
+
+    function desenharLista(lista, sessoes) {
+        lista.replaceChildren();
+        sessoes.forEach(function (sessao) {
+            var cartao = document.createElement('li');
+            cartao.className = 'cartao';
+            texto(cartao, 'h3', 'Sessão de ' + formato.dataHora(sessao.aberta_em));
+            texto(cartao, 'p', 'Encerrada em ' + formato.dataHora(sessao.encerrada_em));
+            texto(cartao, 'p', formato.clientes(sessao.clientes_atendidos) +
+                ' · Total recebido: ' + formato.moeda(sessao.total_recebido_centavos));
+
+            var detalhes = document.createElement('details');
+            texto(detalhes, 'summary', 'Comandas (' + sessao.comandas_pagas + ')');
+            (sessao.comandas || []).forEach(function (comanda) {
+                texto(detalhes, 'h4', 'Mesa ' + comanda.mesa + ' · ' + formato.moeda(comanda.total_centavos));
+                var itens = document.createElement('ul');
+                (comanda.itens || []).forEach(function (item) {
+                    texto(itens, 'li', item.quantidade + ' × ' + item.nome + ' · ' +
+                        formato.moeda(item.preco_centavos * item.quantidade));
+                });
+                detalhes.appendChild(itens);
+            });
+            cartao.appendChild(detalhes);
+            lista.appendChild(cartao);
+        });
+    }
+
+    function prepararConsulta(secao) {
+        secao.innerHTML =
+            '<div class="cartao"><h2>Sessões no Firestore</h2>' +
+            '<button type="button" class="botao secundario" data-consultar>Consultar Firestore</button>' +
+            '<p data-consulta role="status">Consulte para ver as sessões enviadas pelo grupo.</p></div>' +
+            '<ul class="lista" aria-label="Sessões lidas do Firestore"></ul>';
+
+        var consultar = secao.querySelector('[data-consultar]');
+        var consulta = secao.querySelector('[data-consulta]');
+        var lista = secao.querySelector('ul');
+
+        consultar.addEventListener('click', async function () {
+            consultar.disabled = true;
+            lista.replaceChildren();
+            consulta.textContent = 'Consultando o Firestore…';
+            try {
+                var sessoes = await remoto.listarSessoes();
+                desenharLista(lista, sessoes);
+                consulta.textContent = sessoes.length ? 'Sessões recebidas do Firestore: ' + sessoes.length + '.' :
+                    'Nenhuma sessão encontrada no Firestore.';
+            } catch (erro) {
+                lista.replaceChildren();
+                consulta.textContent = 'Não foi possível consultar o Firestore. Tente novamente. ' + erro.message;
+            } finally {
+                consultar.disabled = false;
+            }
+        });
+    }
+
     function desenhar(secao) {
         return banco.listarPendentes().then(function (pendentes) {
-            secao.innerHTML = cartaoDispositivo() + cartaoRede(pendentes.length);
+            secao.querySelector('[data-rede]').innerHTML = cartaoRede(pendentes.length);
             var botao = secao.querySelector('[data-acao="enviar"]');
             botao.addEventListener('click', function () {
                 botao.disabled = true;
@@ -87,6 +149,9 @@
     app.registrarTela('aparelho', {
         titulo: 'Aparelho',
         mostrar: function (secao) {
+            if (secao.querySelector('[data-rede]')) return desenhar(secao);
+            secao.innerHTML = cartaoDispositivo() + '<div data-rede></div><div data-firestore></div>';
+            prepararConsulta(secao.querySelector('[data-firestore]'));
             // Atualiza quando a conexão muda ou um envio termina, enquanto a tela existe.
             ['online', 'offline', 'envio-concluido'].forEach(function (nome) {
                 document.addEventListener(nome, function aoMudar() {

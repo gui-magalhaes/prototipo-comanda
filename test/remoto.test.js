@@ -114,3 +114,40 @@ test('guarda o resultado da última tentativa de envio', async () => {
     assert.equal(remoto.ultimaTentativa().enviadas, 1);
     assert.equal(remoto.ultimaTentativa().falhas, 0);
 });
+
+test('resposta perdida permite reenviar a sessão completa com o mesmo ID e consultar os itens', async () => {
+    const banco = await novoBanco();
+    await banco.abrirSessao();
+    const comandaId = await banco.abrirComanda(3, 2);
+    await banco.adicionarItem(comandaId, 1, 2);
+    await banco.pedirConta(comandaId);
+    await banco.registrarPagamento(comandaId, 'pix');
+    const sessaoId = await banco.encerrarSessao();
+
+    const documentos = new Map();
+    const gravacoes = [];
+    const remoto = novoRemoto(banco, async (url, opcoes) => {
+        if (opcoes.method === 'PATCH') {
+            const nome = new URL(url).pathname;
+            const campos = JSON.parse(opcoes.body).fields;
+            documentos.set(nome, { name: nome, fields: campos });
+            gravacoes.push(opcoes.body);
+            if (gravacoes.length === 1) throw new Error('Resposta perdida');
+            return sucesso();
+        }
+        return { ok: true, json: async () => ({ documents: [...documentos.values()] }) };
+    });
+
+    assert.equal((await remoto.enviarPendentes()).falhas, 1);
+    assert.equal((await banco.listarPendentes()).length, 1);
+    assert.equal((await remoto.enviarPendentes()).enviadas, 1);
+    assert.equal(gravacoes[0], gravacoes[1]);
+    assert.equal(documentos.size, 1);
+    assert.equal((await banco.listarPendentes()).length, 0);
+
+    const [sessao] = await remoto.listarSessoes();
+    assert.equal(sessao.id, sessaoId);
+    assert.equal(sessao.total_recebido_centavos, 800);
+    assert.equal(sessao.comandas[0].id, comandaId);
+    assert.equal(sessao.comandas[0].itens[0].quantidade, 2);
+});
