@@ -34,6 +34,7 @@ O nome definitivo do aplicativo é **Comandaê**. Usar essa grafia nos títulos,
 | `--color-table-occupied` | `#FACC15` | Mesa ocupada. |
 | `--color-table-awaiting-payment` | `#F87171` | Mesa fechada, aguardando pagamento. |
 | `--color-danger` | `#F87171` | Exclusão, erros e ações destrutivas. |
+| `--color-danger-text` | `#FCA5A5` | Texto de erro sobre o fundo e as superfícies (o `--color-danger` não atinge 4,5:1 sobre cartões). |
 | `--color-on-status` | `#06283D` | Texto e ícones sobre os fundos de status. |
 
 As cores de status devem usar texto azul escuro. Não usar texto branco sobre os fundos verde, amarelo, vermelho claro ou azul-ciano desta paleta.
@@ -223,6 +224,7 @@ As notificações aparecem no aparelho que executa o app. A interface de mesas c
   --color-table-occupied: #FACC15;
   --color-table-awaiting-payment: #F87171;
   --color-danger: #F87171;
+  --color-danger-text: #FCA5A5;
   --color-on-status: #06283D;
 
   --font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
