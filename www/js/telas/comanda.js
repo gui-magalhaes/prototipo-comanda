@@ -101,10 +101,15 @@
             app.abrir('adicionar-itens', parametros);
         });
         aoTocar('pedir-conta', function () {
-            gravar(secao, banco.pedirConta(parametros.comandaId), redesenhar, 'Conta pedida');
+            gravar(secao, banco.pedirConta(parametros.comandaId).then(function (mesa) {
+                // A notificação é um extra: sem permissão, a conta continua pedida.
+                notificacoes.avisarConta(parametros.comandaId, mesa);
+            }), redesenhar, 'Conta pedida');
         });
         aoTocar('retomar', function () {
-            gravar(secao, banco.retomarAtendimento(parametros.comandaId), redesenhar, 'Atendimento retomado');
+            gravar(secao, banco.retomarAtendimento(parametros.comandaId).then(function () {
+                notificacoes.cancelar(parametros.comandaId);
+            }), redesenhar, 'Atendimento retomado');
         });
         aoTocar('pagar', function () {
             app.abrir('pagamento', parametros);
