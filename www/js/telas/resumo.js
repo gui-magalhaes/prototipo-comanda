@@ -100,12 +100,25 @@
 
                 secao.innerHTML =
                     cartaoSessao(detalhe.sessao, detalhe.resumo) +
+                    (detalhe.sessao.encerrada_em
+                        ? '<button type="button" class="botao secundario" data-acao="imprimir">Imprimir resumo</button>'
+                        : '') +
                     cartaoPendentes(detalhe.resumo) +
                     '<h2>Comandas</h2>' +
                     (detalhe.comandas.length
                         ? '<p class="auxiliar">Toque em uma comanda para ver itens e pagamento.</p>' +
                             '<ul class="lista">'+ detalhe.comandas.map(linhaComanda).join('') + '</ul>'
                         : '<p class="aviso">Nenhuma comanda nesta sessão.</p>');
+
+                var imprimir = secao.querySelector('[data-acao="imprimir"]');
+                if (imprimir) {
+                    imprimir.addEventListener('click', function () {
+                        imprimir.disabled = true;
+                        impressao.imprimirComAviso(impressao.htmlResumo(detalhe), 'Resumo da sessão').then(function () {
+                            imprimir.disabled = false;
+                        });
+                    });
+                }
             });
         }
     });
