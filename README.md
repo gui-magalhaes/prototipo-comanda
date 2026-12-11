@@ -7,7 +7,7 @@ Caso não esteja vendo isso no GitHub, você pode acessar a página do repositó
 
 ## Como gerar o APK
 
-Ferramentas usadas na última compilação (ver [docs/VALIDACAO.md](docs/VALIDACAO.md)): Node 24, Cordova CLI 13.0.0, `cordova-android` 15.1, JDK 21, Android SDK com plataforma 36 e build-tools 36.0.0 (`ANDROID_HOME` apontando para o SDK).
+Ferramentas usadas na última compilação: Node 24, Cordova CLI 13.0.0, `cordova-android` 15.1, JDK 21, Android SDK com plataforma 36 e build-tools 36.0.0 (`ANDROID_HOME` apontando para o SDK).
 
 ```bash
 npm install
@@ -37,7 +37,6 @@ Os testes automatizados rodam com `npm test` (Node 24, sem dependências extras)
 
 - [Design system: tema, componentes e padrões de interface](docs/DESIGN_SYSTEM.md)
 - [Banco de dados: tabelas, funções e configuração do Firestore](docs/BANCO.md)
-- [Validação no Android: o que foi e o que não foi verificado](docs/VALIDACAO.md)
 
 ## Desenvolvido por Cuiudos
 - 202511316007 - Arthur Simõis Gomes
